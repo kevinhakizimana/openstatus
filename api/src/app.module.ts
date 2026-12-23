@@ -18,6 +18,8 @@ import { StatusService } from './status/status.service';
 import { IncidentController } from './incidents/incident.controller';
 import { IncidentService } from './incidents/incident.service';
 import { MonitorCrypto } from './monitors/monitor.crypto';
+import { ApiKeyController } from './auth/api-key.controller';
+import { ApiKeyService } from './auth/api-key.service';
 import { entities } from './database/entities';
 
 @Module({
@@ -39,7 +41,7 @@ import { entities } from './database/entities';
     }),
     TypeOrmModule.forFeature(entities),
   ],
-  controllers: [AuthController, OrganizationController, ProjectController, MonitorController, StatusController, IncidentController],
-  providers: [AuthService, BearerAuthGuard, OrganizationService, ProjectService, MonitorService, MonitorScheduler, StatusService, IncidentService, MonitorCrypto],
+  controllers: [AuthController, ApiKeyController, OrganizationController, ProjectController, MonitorController, StatusController, IncidentController],
+  providers: [AuthService, ApiKeyService, BearerAuthGuard, OrganizationService, ProjectService, MonitorService, MonitorScheduler, StatusService, IncidentService, MonitorCrypto],
 })
 export class AppModule {}

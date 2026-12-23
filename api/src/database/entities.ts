@@ -221,11 +221,12 @@ export class ApiKey {
   @PrimaryGeneratedColumn('uuid') id: string;
   @Column({ name: 'organization_id', type: 'uuid' }) organizationId: string;
   @Column({ name: 'created_by', type: 'uuid' }) createdBy: string;
+  @Column({ length: 120, default: 'API key' }) name: string;
   @Column({ length: 32 }) prefix: string;
   @Column({ name: 'secret_hash', length: 255, select: false }) secretHash: string;
   @Column({ type: 'text', array: true }) scopes: string[];
-  @Column({ name: 'expires_at', type: 'timestamptz', nullable: true }) expiresAt?: Date;
-  @Column({ name: 'revoked_at', type: 'timestamptz', nullable: true }) revokedAt?: Date;
+  @Column({ name: 'expires_at', type: 'timestamptz', nullable: true }) expiresAt?: Date | null;
+  @Column({ name: 'revoked_at', type: 'timestamptz', nullable: true }) revokedAt?: Date | null;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' }) createdAt: Date;
 }
 

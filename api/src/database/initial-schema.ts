@@ -81,7 +81,7 @@ export class InitialSchema1734912000000 implements MigrationInterface {
       );
       CREATE TABLE api_keys (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(), organization_id uuid NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-        created_by uuid NOT NULL REFERENCES users(id), prefix varchar(32) NOT NULL, secret_hash varchar(255) NOT NULL,
+        created_by uuid NOT NULL REFERENCES users(id), name varchar(120) NOT NULL DEFAULT 'API key', prefix varchar(32) NOT NULL, secret_hash varchar(255) NOT NULL,
         scopes text[] NOT NULL, expires_at timestamptz, revoked_at timestamptz, created_at timestamptz NOT NULL DEFAULT now()
       );
       CREATE TABLE audit_logs (
