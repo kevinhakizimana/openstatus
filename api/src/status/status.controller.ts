@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedActor, CurrentActor } from '../auth/auth.types';
 import { BearerAuthGuard } from '../auth/bearer-auth.guard';
@@ -10,7 +10,7 @@ import { StatusService } from './status.service';
 export class StatusController {
   constructor(private readonly status: StatusService) {}
 
-  @Get('public/status-pages/:slug') page(@Param('slug') slug: string, @Query('access_token') token?: string) { return this.status.publicPage(slug, token); }
+  @Get('public/status-pages/:slug') page(@Param('slug') slug: string, @Headers('x-status-page-token') token?: string) { return this.status.publicPage(slug, token); }
   @Post('public/status-pages/:slug/unlock') unlock(@Param('slug') slug: string, @Body() input: UnlockStatusPageDto) { return this.status.unlock(slug, input); }
 
   @Get('organizations/:organizationId/status-pages') @UseGuards(BearerAuthGuard) @ApiBearerAuth()
