@@ -5,7 +5,7 @@ import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import * as argon2 from 'argon2';
 import { DataSource, In, Not, Repository } from 'typeorm';
 import { AuthenticatedActor } from '../auth/auth.types';
-import { Monitor, OrganizationRole, StatusPage } from '../database/entities';
+import { MaintenanceWindow, Monitor, OrganizationRole, StatusPage } from '../database/entities';
 import { OrganizationService } from '../organizations/organization.service';
 import { CreateStatusPageDto, UnlockStatusPageDto } from './status.dto';
 
@@ -80,6 +80,10 @@ export class StatusService {
     const monitorIds = page.monitors.map((monitor) => monitor.id);
     if (!monitorIds.length) return { page: { title: page.title, slug: page.slug, logoUrl: page.logoUrl, brandColor: page.brandColor, seo: page.seo }, organization: page.organization.name, status: 'operational', monitors: [], incidents: [] };
     const monitors = await this.database.getRepository(Monitor).find({ where: { id: In(monitorIds) }, order: { name: 'ASC' } });
+    const now = new Date();
+    const maintenance = await this.database.getRepository(MaintenanceWindow).createQueryBuilder('window').innerJoinAndSelect('window.monitors','monitor')
+      .where('monitor.id IN (:...monitorIds)', { monitorIds }).andWhere('window.publicAnnouncement = true AND window.endsAt > :now', { now }).orderBy('window.startsAt','ASC').getMany();
+    const maintenanceByMonitor = new Set(maintenance.filter((window) => window.startsAt <= now).flatMap((window) => window.monitors.map((monitor) => monitor.id)));
     const states = await this.database.query<Array<{ monitor_id: string; total: string; up: string }>>(`
       SELECT monitor_id, COUNT(*) AS total, COUNT(*) FILTER (WHERE state='up') AS up
       FROM monitor_checks WHERE monitor_id = ANY($1::uuid[]) AND checked_at >= now() - interval '90 days' GROUP BY monitor_id
@@ -87,7 +91,7 @@ export class StatusService {
     const stateById = new Map(states.map((row) => [row.monitor_id, row]));
     const visibleMonitors = monitors.map((monitor) => {
       const row = stateById.get(monitor.id); const total = Number(row?.total ?? 0); const up = Number(row?.up ?? 0);
-      return { id: monitor.id, name: monitor.name, description: monitor.description, status: monitor.lastState ?? 'unknown', uptimePercent90d: total ? Number((up / total * 100).toFixed(4)) : null, lastCheckedAt: monitor.lastCheckedAt };
+      return { id: monitor.id, name: monitor.name, description: monitor.description, status: maintenanceByMonitor.has(monitor.id) ? 'maintenance' : monitor.lastState ?? 'unknown', uptimePercent90d: total ? Number((up / total * 100).toFixed(4)) : null, lastCheckedAt: monitor.lastCheckedAt };
     });
     const incidents = await this.database.getRepository('incidents').createQueryBuilder('incident')
       .innerJoin('incident.monitor', 'monitor').innerJoin('status_page_monitors', 'selection', 'selection.monitor_id = monitor.id')
@@ -95,8 +99,10 @@ export class StatusService {
       .leftJoin('incident.updates', 'incidentUpdate', 'incidentUpdate.public_update = true')
       .select(['incident.id', 'incident.title', 'incident.description', 'incident.severity', 'incident.state', 'incident.started_at', 'incident.detected_at', 'incident.recovered_at', 'incident.resolved_at', 'incidentUpdate.message', 'incidentUpdate.created_at'])
       .orderBy('incident.created_at', 'DESC').getMany();
-    const degraded = visibleMonitors.some((monitor) => monitor.status !== 'up');
-    return { page: { title: page.title, slug: page.slug, logoUrl: page.logoUrl, brandColor: page.brandColor, seo: page.seo }, organization: page.organization.name, status: degraded ? 'degraded' : 'operational', monitors: visibleMonitors, incidents };
+    const degraded = visibleMonitors.some((monitor) => monitor.status !== 'up' && monitor.status !== 'maintenance');
+    const allMaintenance = visibleMonitors.every((monitor) => monitor.status === 'maintenance');
+    const maintenanceWindows = maintenance.map(({ id, title, description, startsAt, endsAt }) => ({ id, title, description, startsAt, endsAt, state: startsAt <= now ? 'active' : 'scheduled' }));
+    return { page: { title: page.title, slug: page.slug, logoUrl: page.logoUrl, brandColor: page.brandColor, seo: page.seo }, organization: page.organization.name, status: degraded ? 'degraded' : allMaintenance ? 'maintenance' : 'operational', monitors: visibleMonitors, incidents, maintenanceWindows };
   }
 
   private async allowedMonitors(organizationId: string, ids: string[]): Promise<Monitor[]> {

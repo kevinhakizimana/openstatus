@@ -4,7 +4,7 @@ Open source uptime monitoring, incident tracking, and public status pages. Built
 
 ## Current state
 
-The first implementation includes a responsive web dashboard and a NestJS API scaffold. The API includes account and organization setup, project and monitor CRUD, scheduled HTTP/HTTPS/TCP/DNS/TLS checks, persisted check history, incident creation and recovery, encrypted monitor headers, public/private status pages, and organization-scoped API keys with scopes and revocation. See [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md) for its current limits, and the parent portfolio README for the source prompt gaps.
+The first implementation includes a responsive web dashboard and a NestJS API scaffold. The API includes account and organization setup, project and monitor CRUD, scheduled HTTP/HTTPS/TCP/DNS/TLS checks, persisted check history, incident creation and recovery, scheduled maintenance windows, encrypted monitor headers, public/private status pages, and organization-scoped API keys with scopes and revocation. See [`IMPLEMENTATION_STATUS.md`](IMPLEMENTATION_STATUS.md) for its current limits, and the parent portfolio README for the source prompt gaps.
 
 This is an early release. Notification delivery integrations, maintenance window management, API-key management, invitations by email, and production deployment automation remain to be completed. Demo values in the dashboard are illustrative until the API has been configured and an authenticated session is connected.
 

@@ -10,7 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, IsNull, Repository } from 'typeorm';
 import { AuthenticatedActor } from '../auth/auth.types';
-import { CheckState, Incident, IncidentState, Monitor, MonitorCheck, MonitorMethod, MonitorType, NotificationChannel, NotificationDelivery, OrganizationRole, Project } from '../database/entities';
+import { CheckState, Incident, IncidentState, MaintenanceWindow, Monitor, MonitorCheck, MonitorMethod, MonitorType, NotificationChannel, NotificationDelivery, OrganizationRole, Project } from '../database/entities';
 import { OrganizationService } from '../organizations/organization.service';
 import { CreateMonitorDto, UpdateMonitorDto } from './monitor.dto';
 import { MonitorCrypto } from './monitor.crypto';
@@ -100,7 +100,8 @@ export class MonitorService {
     const monitor = await this.monitors.createQueryBuilder('monitor').addSelect('monitor.credentialCiphertext').where('monitor.id = :monitorId', { monitorId }).getOne();
     if (!monitor || !monitor.enabled) throw new NotFoundException('Enabled monitor not found.');
     const now = new Date();
-    const maintenanceActive = monitor.maintenanceStartsAt && monitor.maintenanceEndsAt && monitor.maintenanceStartsAt <= now && monitor.maintenanceEndsAt > now;
+    const scheduledMaintenance = await this.database.getRepository(MaintenanceWindow).createQueryBuilder('window').innerJoin('window.monitors','maintenanceMonitor').where('maintenanceMonitor.id = :monitorId', { monitorId: monitor.id }).andWhere('window.startsAt <= :now AND window.endsAt > :now', { now }).getExists();
+    const maintenanceActive = scheduledMaintenance || Boolean(monitor.maintenanceStartsAt && monitor.maintenanceEndsAt && monitor.maintenanceStartsAt <= now && monitor.maintenanceEndsAt > now);
     const checkedAt = now;
     const result = maintenanceActive ? { state: CheckState.Maintenance } : await this.probe(monitor);
     const finishedAt = new Date();
